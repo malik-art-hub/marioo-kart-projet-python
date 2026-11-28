@@ -1,4 +1,3 @@
-
 # Kart-Engine v2.3
 
 from abc import ABC, abstractmethod
@@ -26,11 +25,6 @@ class Terrain(ABC):
         """Déclenche l'action associée à l'entrée d'une voiture sur le terrain."""
         pass
 
-    @property
-    @abstractmethod
-    def is_void(self) -> bool:
-        pass
-
 
 class RoadTerrain(Terrain):
     """[TERRA-7] Terrain de route avec une forte adhérence."""
@@ -45,11 +39,8 @@ class RoadTerrain(Terrain):
         )
 
     def on_car_enter(self, car, coordinator) -> None:
+        """Ne déclenche aucune action particulière sur la route."""
         pass
-
-    @property
-    def is_void(self) -> bool:
-        return False
 
 
 class GrassTerrain(Terrain):
@@ -65,11 +56,8 @@ class GrassTerrain(Terrain):
         )
 
     def on_car_enter(self, car, coordinator) -> None:
+        """Ne déclenche aucune action particulière sur l'herbe."""
         pass
-
-    @property
-    def is_void(self) -> bool:
-        return False
 
 
 class DirtTerrain(Terrain):
@@ -85,11 +73,8 @@ class DirtTerrain(Terrain):
         )
 
     def on_car_enter(self, car, coordinator) -> None:
+        """Ne déclenche aucune action particulière sur la terre."""
         pass
-
-    @property
-    def is_void(self) -> bool:
-        return False
 
 
 class IceTerrain(Terrain):
@@ -105,11 +90,8 @@ class IceTerrain(Terrain):
         )
 
     def on_car_enter(self, car, coordinator) -> None:
+        """Ne déclenche aucune action particulière sur la glace."""
         pass
-
-    @property
-    def is_void(self) -> bool:
-        return False
 
 
 class VoidTerrain(Terrain):
@@ -125,8 +107,5 @@ class VoidTerrain(Terrain):
         )
 
     def on_car_enter(self, car, coordinator) -> None:
+        """Replace la voiture à son dernier checkpoint."""
         coordinator.respawn(car)
-
-    @property
-    def is_void(self) -> bool:
-        return True

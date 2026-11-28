@@ -6,6 +6,7 @@ from model.circuit import Circuit
 from model.circuit_data import create_circuit_one, create_circuit_two
 from model.race_coordinator import RaceCoordinator
 from model.block import BoostBlock
+from model.terrain import VoidTerrain
 
 
 class GameModel:
@@ -77,12 +78,12 @@ class GameModel:
             player = car.player_index
             previous_laps = self.coordinator.laps[player]
             old_tile = self.circuit.get_tile_at_pixel(car.x, car.y)
-            if old_tile is None or old_tile.terrain.is_void:
+            if old_tile is None or isinstance(old_tile.terrain, VoidTerrain):
                 self.coordinator.respawn(car)
                 continue
             car.update(old_tile.terrain)
             new_tile = self.circuit.get_tile_at_pixel(car.x, car.y)
-            if new_tile is None or new_tile.terrain.is_void:
+            if new_tile is None or isinstance(new_tile.terrain, VoidTerrain):
                 self.coordinator.respawn(car)
                 continue
             if new_tile.block is not None:
