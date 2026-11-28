@@ -169,9 +169,35 @@ class Car:
 
 
     def build_sprite(self, color: tuple[int, int, int]) -> pygame.Surface:
-        surf = pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
-        pygame.draw.rect(surf, color, (0, 0, CAR_WIDTH, CAR_HEIGHT),
-                     border_radius=5)
+        """Dessine la voiture vue de dessus, avant vers le haut (angle 0).
+
+        Args:
+            color: Couleur de la carrosserie (R, G, B).
+
+        Returns:
+            Une surface transparente de taille CAR_WIDTH x CAR_HEIGHT.
+        """
+        w, h = CAR_WIDTH, CAR_HEIGHT
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+
+        # Roues : 4 rectangles sombres, dessinés avant la carrosserie
+        for wheel_x in (0, w - 6):
+            for wheel_y in (6, h - 16):
+                pygame.draw.rect(surf, (30, 30, 30),
+                                 (wheel_x, wheel_y, 6, 10), border_radius=2)
+
+        # Carrosserie
+        pygame.draw.rect(surf, color, (3, 0, w - 6, h), border_radius=8)
+
+        # Pare-brise et lunette arrière
+        glass = (170, 210, 240)
+        pygame.draw.rect(surf, glass, (7, 12, w - 14, 10), border_radius=3)
+        pygame.draw.rect(surf, glass, (9, h - 14, w - 18, 6), border_radius=2)
+
+        # Phares avant
+        pygame.draw.rect(surf, (255, 240, 150), (5, 1, 6, 3), border_radius=1)
+        pygame.draw.rect(surf, (255, 240, 150), (w - 11, 1, 6, 3), border_radius=1)
+
         return surf
 
     def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
