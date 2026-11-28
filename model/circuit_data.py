@@ -1,4 +1,3 @@
-
 # Kart-Engine v2.3
 
 from model.tile import Tile
@@ -13,7 +12,8 @@ from model.terrain import (
 from model.block import (
     StartBlock,
     CheckpointBlock,
-    FinishLineBlock
+    FinishLineBlock,
+    BoostBlock
 )
 
 
@@ -22,7 +22,8 @@ def _build_circuit(
     terrain_map: list[str],
     start_positions: list[tuple[int, int]],
     checkpoints: list[tuple[int, int]],
-    finish_position: tuple[int, int]
+    finish_position: tuple[int, int],
+    boost_positions: list[tuple[int, int]]
 ) -> Circuit:
     """Construit un circuit à partir d'une carte de caractères."""
 
@@ -65,6 +66,10 @@ def _build_circuit(
     finish_col, finish_row = finish_position
     grid[finish_row][finish_col].block = FinishLineBlock()
 
+    # Placement des blocs de boost
+    for col, row in boost_positions:
+        grid[row][col].block = BoostBlock()
+
     return Circuit(
         name=name,
         grid=grid,
@@ -95,7 +100,8 @@ def create_circuit_one() -> Circuit:
         terrain_map=terrain_map,
         start_positions=[(4, 2), (5, 2)],
         checkpoints=[(9, 4), (5, 7)],
-        finish_position=(2, 4)
+        finish_position=(2, 4),
+        boost_positions=[(6, 2)]
     )
 
 
@@ -120,5 +126,6 @@ def create_circuit_two() -> Circuit:
         terrain_map=terrain_map,
         start_positions=[(4, 2), (5, 2)],
         checkpoints=[(9, 4), (5, 7)],
-        finish_position=(2, 4)
+        finish_position=(2, 4),
+        boost_positions=[(6, 2)]
     )
