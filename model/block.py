@@ -47,7 +47,7 @@ class FinishLineBlock(Block):
 class BoostBlock(Block):
     """Bloc qui augmente la vitesse de la voiture."""
 
-    def __init__(self, boost_amount: float = 5.0):
+    def __init__(self, boost_amount: float = 0.12):
         """Initialise le bloc avec la puissance du boost."""
         self.boost_amount = boost_amount
 
