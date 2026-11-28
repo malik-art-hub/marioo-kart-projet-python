@@ -1,10 +1,98 @@
-
 # Kart-Engine v2.3
 
 import pygame
+import unittest
+
+from model.block import (
+    StartBlock,
+    CheckpointBlock,
+    FinishLineBlock,
+    BoostBlock
+)
+from model.terrain import VoidTerrain
 
 from constants import TILE_SIZE
 from model.circuit_data import create_circuit_one, create_circuit_two
+
+class TestCircuits(unittest.TestCase):
+    """Vérifie la configuration des deux circuits."""
+
+    def setUp(self):
+        """Construit les deux circuits pour les tests."""
+        self.circuit_one = create_circuit_one()
+        self.circuit_two = create_circuit_two()
+
+    def check_circuit(self, circuit):
+        """Vérifie les blocs et les paramètres d'un circuit."""
+
+        blocks = [
+            tile.block
+            for row in circuit.grid
+            for tile in row
+            if tile.block is not None
+        ]
+
+        # Vérifier les positions de départ
+        starts = [b for b in blocks if isinstance(b, StartBlock)]
+        self.assertGreaterEqual(len(starts), 2)
+        self.assertGreaterEqual(len(circuit.start_positions), 2)
+
+        # Vérifier les checkpoints et leurs indices
+        checkpoints = [
+            b.checkpoint_index
+            for b in blocks
+            if isinstance(b, CheckpointBlock)
+        ]
+
+        self.assertEqual(len(checkpoints), circuit.checkpoint_count)
+        self.assertEqual(
+            sorted(checkpoints),
+            list(range(circuit.checkpoint_count))
+        )
+
+        # Vérifier la ligne d'arrivée
+        finishes = [
+            b for b in blocks
+            if isinstance(b, FinishLineBlock)
+        ]
+        self.assertEqual(len(finishes), 1)
+
+        # Vérifier les boosts
+        boosts = [b for b in blocks if isinstance(b, BoostBlock)]
+        self.assertGreaterEqual(len(boosts), 1)
+
+        # Vérifier le nombre de tours
+        self.assertEqual(circuit.total_laps, 3)
+        for player_number, (col, row) in enumerate(circuit.start_positions):
+            block = circuit.grid[row][col].block
+            self.assertIsInstance(block, StartBlock)
+            self.assertEqual(block.player_number, player_number)
+
+    def test_circuit_one(self):
+        """Vérifie la configuration du premier circuit."""
+        self.check_circuit(self.circuit_one)
+
+        void_tiles = [
+            tile
+            for row in self.circuit_one.grid
+            for tile in row
+            if isinstance(tile.terrain, VoidTerrain)
+        ]
+
+        self.assertEqual(len(void_tiles), 0)
+
+    def test_circuit_two(self):
+        """Vérifie la configuration du deuxième circuit."""
+        self.check_circuit(self.circuit_two)
+
+        void_tiles = [
+            tile
+            for row in self.circuit_two.grid
+            for tile in row
+            if isinstance(tile.terrain, VoidTerrain)
+        ]
+
+        self.assertGreaterEqual(len(void_tiles), 1)
 
 
 def draw_circuit(screen, circuit, offset_x):
