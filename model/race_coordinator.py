@@ -1,3 +1,4 @@
+
 # Kart-Engine v2.3
 
 
@@ -19,11 +20,12 @@ class RaceCoordinator:
         self.winner = None
 
     def register_checkpoint(self, car, checkpoint_index: int) -> None:
-        """Enregistre un point de passage franchi par un joueur."""
+        """Valide un checkpoint uniquement dans le bon ordre."""
         player = car.player_index
 
-        self.checkpoints_passed[player].add(checkpoint_index)
-        self.last_checkpoint_pos[player] = (car.x, car.y)
+        if checkpoint_index == len(self.checkpoints_passed[player]):
+            self.checkpoints_passed[player].add(checkpoint_index)
+            self.last_checkpoint_pos[player] = (car.x, car.y)
 
     def register_finish_line(self, car) -> None:
         """Valide un tour et détermine éventuellement le vainqueur."""
