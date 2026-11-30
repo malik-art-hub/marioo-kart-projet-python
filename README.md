@@ -30,7 +30,27 @@ python main.py
 | C (Anes) | Course, interface, menus et contrôleur | `race_coordinator.py`, `game_model.py`, `game_view.py`, `game_controller.py`, `input_handler.py` |
 
 ## Partie de Malik
-_À compléter_
+J'ai réalisé la voiture et sa physique (`model/car.py`, `constants.py`).
+
+- **Commandes** : `accelerate`, `brake`, `turn_left`, `turn_right`. Freiner à l'arrêt
+  fait reculer la voiture (marche arrière avec une vitesse maximale).
+- **Vitesse en vecteur (vx, vy)** : à chaque frame, on la décompose en une
+  composante avant (dans la direction de la voiture) et une composante latérale.
+- **Direction** : l'angle tourne proportionnellement à la vitesse avant ; en
+  marche arrière, le sens de rotation s'inverse.
+- **Terrain** : sa traction multiplie l'accélération ; son adhérence (grip,
+  multipliée par `GRIP_SCALE = 0.87`) fixe le seuil de dérapage.
+- **Dérapage** : si la vitesse latérale dépasse le seuil, la voiture dérape
+  (`is_drifting`) et la vitesse latérale est freinée par la friction de dérive du
+  terrain ; sinon elle est annulée.
+- **Boost** : `apply_boost` donne un bonus d'accélération pendant
+  `CAR_BOOST_DURATION` frames. Le bloc l'appelle à chaque frame : le timer est
+  rechargé, les boosts ne s'additionnent pas.
+- **Respawn** : `reset_to(x, y)` replace la voiture avec une vitesse nulle.
+- **Sprite** : voiture dessinée avec `pygame.draw` (carrosserie, roues, pare-brise, phares).
+
+J'ai aussi créé le dépôt Git et GitHub, ajouté l'en-tête `# Kart-Engine v2.3`
+aux fichiers, et relu et fusionné le travail de mes camarades.
 
 ## Partie de Sofiane
 _À compléter ce que t'as fait, mes fichiers, les difficultés rencontrées._
@@ -40,6 +60,9 @@ _À compléter ce que t'as fait, mes fichiers, les difficultés rencontrées._
 
 ## Déclaration d'usage de l'IA
 Chaque membre indique ici comment il a utilisé l'IA (aide, tâches concernées, ce qui a été vérifié ou modifié).
-- MALIK : _à compléter_
+- MALIK : - MALIK : j'ai utilisé l'assistant IA Claude pour être guidé pas à pas (Git/GitHub,
+  structure de la classe Car, formules de physique, relecture de code). J'ai écrit
+  et testé le code de `car.py` moi-même, étape par étape, et j'ai adapté les valeurs
+  des constantes en jouant au jeu.
 - SOFIANE : _à compléter_
 - ANES : _à compléter_
