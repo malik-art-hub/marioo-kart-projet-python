@@ -36,6 +36,10 @@ class GameView:
         self.screen.fill(COLOR_BG)
         if model.state == GameState.RACING:
             self._draw_racing(model)
+            if model.paused:
+                self._draw_pause(model)
+            elif model.countdown > 0 or model.elapsed < 0.8:
+                self._draw_countdown(model)
         else:
             self.race_start_time = None
             canvas = pygame.Surface((640, 480))
@@ -50,6 +54,35 @@ class GameView:
                 self._draw_finished(canvas, model)
             self.screen.blit(pygame.transform.smoothscale(canvas, (WINDOW_WIDTH, WINDOW_HEIGHT)), (0, 0))
         pygame.display.flip()
+
+    def _draw_pause(self, model):
+        overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((12, 16, 25, 190))
+        self.screen.blit(overlay, (0, 0))
+        cx = WINDOW_WIDTH // 2
+        self._text(self.screen, "REDLINE RACING CLUB", cx, 135, 18, center=True)
+        self._text(self.screen, "PAUSE", cx, 170, 64, bold=True, italic=True, center=True)
+        for i, label in enumerate(("REPRENDRE", "RECOMMENCER", "MENU PRINCIPAL")):
+            y = 280 + i * 70
+            selected = model.pause_index == i
+            rect = pygame.Rect(cx - 190, y, 380, 54)
+            pygame.draw.rect(self.screen, (244,206,135) if selected else (23,27,44), rect)
+            pygame.draw.rect(self.screen, (244,206,135), rect, 2)
+            self._text(self.screen, label, cx, y+12, 24,
+                       (23,27,44) if selected else (234,226,206), True, center=True)
+        self._text(self.screen, "Fleches : choisir | Entree : valider | Echap : reprendre",
+                   cx, 530, 18, center=True)
+
+    def _draw_countdown(self, model):
+        remaining = model.countdown
+        label = str(remaining) if remaining else "GO !"
+        color = (244,206,135) if remaining else (105,225,145)
+        font = pygame.font.SysFont("Arial", 100, bold=True, italic=True)
+        image = font.render(label, True, color)
+        shadow = font.render(label, True, (15,18,25))
+        center = (WINDOW_WIDTH//2, WINDOW_HEIGHT//2)
+        self.screen.blit(shadow, shadow.get_rect(center=(center[0]+4, center[1]+4)))
+        self.screen.blit(image, image.get_rect(center=center))
 
     def _text(self, canvas, text, x, y, size=16, color=(244, 206, 135), bold=False, italic=False, center=False):
         key = (size, bold, italic)
@@ -145,7 +178,10 @@ class GameView:
             canvas.blit(preview,preview.get_rect(center=(x+140,y+104)))
             pygame.draw.rect(canvas,(244,206,135) if selected else (48,54,74),(x+2,y+207,276,31))
             self._text(canvas,circuit.name.upper(),x+14,y+210,20,(23,27,44) if selected else (238,224,201),True,True)
-            self._text(canvas,f"{circuit.total_laps} TOURS  |  {circuit.checkpoint_count} CHECKPOINTS",x+14,y+246,12,(192,186,198))
+            record = model.records.get(circuit.name) if model.player_count == 1 else None
+            label = (f"RECORD : {record['best_time']:.2f} s" if record
+                     else f"{circuit.total_laps} TOURS  |  {circuit.checkpoint_count} CHECKPOINTS")
+            self._text(canvas,label,x+14,y+246,12,(192,186,198))
         self._footer(canvas,"Gauche / droite : choisir   |   Entree : jouer   |   Echap : retour")
 
     def _draw_tile(self, tile, surface) -> None:
@@ -511,42 +547,53 @@ class GameView:
         return f"{ms//60000:02d}:{ms//1000%60:02d}.{ms%1000:03d}"
 
     def _draw_finished(self, canvas, model):
-        # Composition podium distincte du decor du menu.
         canvas.fill((23,27,44))
         winner = model.coordinator.winner if model.coordinator else None
         if winner is None:
             return
         solo = model.player_count == 1
-        color = (239,110,88) if winner == 0 else (139,197,255)
+        gold = (244,206,135)
+        light = (234,226,206)
         for i in range(8):
             x = i*105-260
             pygame.draw.polygon(canvas,(34,42,58),[(x,0),(x+35,0),(x+260,450),(x+225,450)])
-        pygame.draw.polygon(canvas,(55,62,83),[(0,80),(640,80),(600,140),(0,140)])
-        self._text(canvas,"REDLINE RACING CLUB",320,25,12,bold=True,center=True)
-        self._text(canvas,"TIME ATTACK" if solo else "RACE WINNER",320,58,48,bold=True,italic=True,center=True)
-        self._text(canvas,"COURSE TERMINEE" if solo else "VICTOIRE",320,113,15,(234,226,206),True,center=True)
-        # Voiture stylisee et podium.
-        x,y=320,191
-        pygame.draw.ellipse(canvas,(12,16,25),(x-65,y+52,130,18))
-        for sx in (-1,1):
-            for sy in (-1,1):
-                pygame.draw.rect(canvas,(12,16,25),(x+sx*30-8,y+sy*31-13,16,26),border_radius=4)
-        pygame.draw.rect(canvas,(201,71,66) if winner==0 else (50,131,220),(x-27,y-53,54,106),border_radius=12)
-        pygame.draw.polygon(canvas,(175,206,215),[(x-18,y-32),(x+18,y-32),(x+22,y-10),(x-22,y-10)])
-        pygame.draw.rect(canvas,(234,226,206),(x-4,y-53,8,106))
-        self._text(canvas,str(winner+1),x,y-2,23,(255,255,255),True,center=True)
-        self._text(canvas,"RESULTATS" if solo else f"JOUEUR {winner+1}",320,255,28,color,True,True,True)
-        pygame.draw.rect(canvas,(23,27,44),(115,301,410,67))
-        pygame.draw.rect(canvas,(150,127,100),(115,301,410,67),1)
-        pygame.draw.line(canvas,(105,100,116),(320,311),(320,358))
-        laps = model.lap_times[winner]
-        for px,label,value in [(140,"TEMPS TOTAL",model.elapsed),(344,"MEILLEUR TOUR",min(laps) if laps else None)]:
-            self._text(canvas,label,px,308,11,(188,181,195))
-            self._text(canvas,self._format_time(value),px,327,26,bold=True,italic=True)
+        self._text(canvas,"REDLINE RACING CLUB",320,16,12,bold=True,center=True)
+        title = "COURSE TERMINEE" if solo else f"JOUEUR {winner+1} GAGNE !"
+        self._text(canvas,title,320,42,36,bold=True,italic=True,center=True)
+        subtitle = model.circuit.name + (" | TIME ATTACK" if solo else " | VERSUS")
+        self._text(canvas,subtitle,320,88,15,light,center=True)
+        if solo:
+            laps = model.lap_times[0]
+            record = model.records.get(model.circuit.name, {})
+            status = "NOUVEAU RECORD !" if model.new_record else ("NOUVEAU MEILLEUR TOUR !" if model.new_lap_record else "RESULTATS")
+            self._text(canvas,status,320,120,23,gold,True,center=True)
+            pygame.draw.rect(canvas,(23,27,44),(40,157,560,71))
+            for x,label,value in ((58,"TEMPS TOTAL",model.elapsed),(245,"MEILLEUR TOUR",min(laps) if laps else None),(430,"RECORD",record.get("best_time"))):
+                self._text(canvas,label,x,165,11,light)
+                self._text(canvas,self._format_time(value),x,185,25,gold,True)
+            for i,lap in enumerate(laps[:5]):
+                y = 242+i*23
+                self._text(canvas,f"TOUR {i+1}",90,y,15,light)
+                self._text(canvas,self._format_time(lap),350,y,15,gold if lap == min(laps) else light)
+            if model.record_error:
+                self._text(canvas,"Record non sauvegarde sur disque",320,365,13,(239,110,88),center=True)
+        else:
+            for i,laps in enumerate(model.lap_times):
+                x = 35+i*295
+                color = (239,110,88) if i == 0 else (139,197,255)
+                pygame.draw.rect(canvas,(23,27,44),(x,145,275,225))
+                pygame.draw.rect(canvas,color,(x,145,275,225),2)
+                self._text(canvas,f"JOUEUR {i+1}",x+137,158,24,color,True,center=True)
+                self._text(canvas,"VAINQUEUR" if i == winner else "COURSE NON TERMINEE",x+137,190,13,light,center=True)
+                self._text(canvas,f"Tours : {model.coordinator.laps[i]} / {model.coordinator.total_laps}",x+20,225,17,light)
+                self._text(canvas,"Meilleur tour",x+20,258,15,light)
+                self._text(canvas,self._format_time(min(laps) if laps else None),x+20,280,25,color,True)
+                if i == winner:
+                    self._text(canvas,"Temps total : " + self._format_time(model.elapsed),x+20,325,15,light)
         for i,label in enumerate(("REJOUER","MENU PRINCIPAL")):
             x = 115+i*213
             selected = model.result_index == i
-            pygame.draw.rect(canvas,(244,206,135) if selected else (23,27,44),(x,384,197,38))
-            pygame.draw.rect(canvas,(244,206,135),(x,384,197,38),1)
-            self._text(canvas,label,x+98,393,16,(23,27,44) if selected else (234,226,206),True,True,True)
+            pygame.draw.rect(canvas,gold if selected else (23,27,44),(x,384,197,38))
+            pygame.draw.rect(canvas,gold,(x,384,197,38),1)
+            self._text(canvas,label,x+98,393,16,(23,27,44) if selected else light,True,True,True)
         self._footer(canvas,"Gauche / droite : choisir   |   Entree : valider   |   Echap : menu")

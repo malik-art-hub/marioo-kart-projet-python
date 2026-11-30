@@ -1,5 +1,8 @@
 # Kart-Engine v2.3
 from time import monotonic
+from math import ceil, isfinite
+import json
+from pathlib import Path
 from constants import GameState, CAR_COLORS
 from model.car import Car
 from model.circuit import Circuit
@@ -26,6 +29,13 @@ class GameModel:
         self.finished_at = None
         self.lap_started_at = []
         self.lap_times = []
+        self.paused_at = None
+        self.pause_index = 0
+        self.records_path = Path(__file__).resolve().parents[1] / "race_records.json"
+        self.records = self.load_records()
+        self.new_record = False
+        self.new_lap_record = False
+        self.record_error = False
 
     @property
     def car(self):
@@ -35,8 +45,71 @@ class GameModel:
     def elapsed(self):
         if self.started_at is None:
             return 0.0
-        end = self.finished_at if self.finished_at is not None else monotonic()
-        return end - self.started_at
+        end = self.finished_at if self.finished_at is not None else self.race_clock
+        return max(0.0, end - self.started_at)
+
+    @property
+    def race_clock(self):
+        return self.paused_at if self.paused_at is not None else monotonic()
+
+    @property
+    def countdown(self):
+        if self.started_at is None:
+            return 0
+        return max(0, ceil(self.started_at - self.race_clock))
+
+    @property
+    def paused(self):
+        return self.paused_at is not None
+
+    def pause(self):
+        if self.state == GameState.RACING and not self.paused:
+            self.paused_at = monotonic()
+            self.pause_index = 0
+
+    def resume(self):
+        if self.paused:
+            duration = monotonic() - self.paused_at
+            self.started_at += duration
+            self.lap_started_at = [t + duration for t in self.lap_started_at]
+            self.paused_at = None
+
+    def load_records(self):
+        try:
+            data = json.loads(self.records_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                return {}
+            return {
+                name: entry for name, entry in data.items()
+                if isinstance(entry, dict) and all(
+                    isinstance(entry.get(key), (int, float))
+                    and not isinstance(entry[key], bool)
+                    and isfinite(entry[key]) and entry[key] > 0
+                    for key in ("best_time", "best_lap")
+                )
+            }
+        except (OSError, ValueError, OverflowError):
+            return {}
+
+    def save_record(self):
+        if self.player_count != 1 or not self.lap_times[0]:
+            return
+        name = self.circuit.name
+        total = self.elapsed
+        lap = min(self.lap_times[0])
+        previous = self.records.get(name, {})
+        self.new_record = total < previous.get("best_time", float("inf"))
+        self.new_lap_record = lap < previous.get("best_lap", float("inf"))
+        if not (self.new_record or self.new_lap_record):
+            return
+        self.records[name] = {
+            "best_time": min(total, previous.get("best_time", total)),
+            "best_lap": min(lap, previous.get("best_lap", lap)),
+        }
+        try:
+            self.records_path.write_text(json.dumps(self.records, indent=4), encoding="utf-8")
+        except OSError:
+            self.record_error = True
 
     def select_next_circuit(self):
         self.selected_circuit = (self.selected_circuit + 1) % len(self.circuits)
@@ -52,8 +125,13 @@ class GameModel:
             col, row = self.circuit.start_positions[player_index]
             self.cars.append(Car(player_index, col, row, CAR_COLORS[player_index]))
         self.coordinator = RaceCoordinator(self.circuit, self.cars)
-        self.started_at = monotonic()
+        self.started_at = monotonic() + 3.0
         self.finished_at = None
+        self.paused_at = None
+        self.pause_index = 0
+        self.new_record = False
+        self.new_lap_record = False
+        self.record_error = False
         self.lap_started_at = [self.started_at for _ in self.cars]
         self.lap_times = [[] for _ in self.cars]
         self.result_index = 0
@@ -68,11 +146,14 @@ class GameModel:
         self.cars = []
         self.circuit = None
         self.coordinator = None
+        self.paused_at = None
         self.started_at = None
         self.finished_at = None
 
     def update(self):
         if self.state != GameState.RACING or self.circuit is None or self.coordinator is None:
+            return
+        if self.paused or self.countdown > 0:
             return
         for car in self.cars:
             player = car.player_index
@@ -96,4 +177,5 @@ class GameModel:
             if self.coordinator.is_finished():
                 self.finished_at = now
                 self.state = GameState.FINISHED
+                self.save_record()
                 return
