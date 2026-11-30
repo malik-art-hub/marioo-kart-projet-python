@@ -5,6 +5,7 @@ from constants import WINDOW_WIDTH, WINDOW_HEIGHT, FPS, GameState
 from model.game_model import GameModel
 from view.game_view import GameView
 from controller.input_handler import InputHandler
+from controller.sound_manager import SoundManager
 
 
 class GameController:
@@ -15,11 +16,13 @@ class GameController:
         self.view = GameView(self.screen)
         self.input_handler = InputHandler()
         self.running = True
+        self.sound = SoundManager()
 
     def run(self):
         while self.running:
             self.handle_events()
             self.update()
+            self.sound.update(self.model)
             self.render()
             self.clock.tick(FPS)
 
@@ -31,6 +34,16 @@ class GameController:
                 self.handle_keydown(event.key)
 
     def handle_keydown(self, key):
+        if key == pygame.K_m:
+            self.sound.toggle()
+            return
+        menu_active = self.model.state != GameState.RACING or self.model.paused
+        if menu_active and key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
+            self.sound.play('select')
+        elif menu_active and key == pygame.K_RETURN:
+            self.sound.play('confirm')
+        elif key == pygame.K_ESCAPE:
+            self.sound.play('confirm')
         if key == pygame.K_F11:
             pygame.display.toggle_fullscreen()
             return
