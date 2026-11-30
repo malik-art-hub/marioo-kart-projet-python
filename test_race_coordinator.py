@@ -1,77 +1,98 @@
+
+# Kart-Engine v2.3
+
+import unittest
+
 from model.race_coordinator import RaceCoordinator
 from model.car import Car
 
 
-# Circuit temporaire pour les tests
 class TestCircuit:
     total_laps = 2
     checkpoint_count = 3
 
 
-circuit = TestCircuit()
+class TestRaceCoordinator(unittest.TestCase):
 
-car1 = Car(0, 2, 3, (255, 0, 0))
-car2 = Car(1, 3, 3, (0, 0, 255))
+    def setUp(self):
+        self.circuit = TestCircuit()
+        self.car1 = Car(0, 2, 3, (255, 0, 0))
+        self.car2 = Car(1, 3, 3, (0, 0, 255))
 
-race = RaceCoordinator(circuit, [car1, car2])
+        self.race = RaceCoordinator(
+            self.circuit, [self.car1, self.car2]
+        )
+
+    def test_initialisation(self):
+        self.assertEqual(self.race.laps, [0, 0])
+        self.assertIsNone(self.race.winner)
+
+    def test_checkpoint_double(self):
+        self.race.register_checkpoint(self.car1, 0)
+        self.race.register_checkpoint(self.car1, 0)
+
+        self.assertEqual(
+            self.race.checkpoints_passed[0], {0}
+        )
+
+    def test_mauvais_ordre(self):
+        self.race.register_checkpoint(self.car1, 1)
+        self.race.register_checkpoint(self.car1, 2)
+
+        self.assertEqual(
+            self.race.checkpoints_passed[0], set()
+        )
+
+        self.race.register_checkpoint(self.car1, 0)
+        self.race.register_checkpoint(self.car1, 2)
+
+        self.assertEqual(
+            self.race.checkpoints_passed[0], {0}
+        )
+
+    def test_tour_incomplet(self):
+        self.race.register_checkpoint(self.car1, 0)
+        self.race.register_finish_line(self.car1)
+
+        self.assertEqual(self.race.laps[0], 0)
+
+    def test_tour_complet(self):
+        for index in range(3):
+            self.race.register_checkpoint(self.car1, index)
+
+        self.race.register_finish_line(self.car1)
+
+        self.assertEqual(self.race.laps[0], 1)
+        self.assertEqual(self.race.checkpoints_passed[0], set())
+        self.assertEqual(self.race.laps[1], 0)
+
+    def test_respawn(self):
+        self.car1.x = 200
+        self.car1.y = 300
+
+        self.race.register_checkpoint(self.car1, 0)
+
+        self.car1.x = 900
+        self.car1.y = 900
+        self.car1.vx = 10.0
+
+        self.race.register_checkpoint(self.car1, 2)
+        self.race.respawn(self.car1)
+
+        self.assertEqual(self.car1.x, 200)
+        self.assertEqual(self.car1.y, 300)
+        self.assertEqual(self.car1.speed, 0)
+
+    def test_victoire(self):
+        for lap in range(2):
+            for index in range(3):
+                self.race.register_checkpoint(self.car1, index)
+
+            self.race.register_finish_line(self.car1)
+
+        self.assertEqual(self.race.winner, 0)
+        self.assertTrue(self.race.is_finished())
 
 
-# Test 1 : Initialisation
-assert race.laps == [0, 0]
-assert race.winner is None
-print("Test 1 OK : Initialisation")
-
-
-# Test 2 : Checkpoint en double
-race.register_checkpoint(car1, 1)
-race.register_checkpoint(car1, 1)
-
-assert len(race.checkpoints_passed[0]) == 1
-print("Test 2 OK : Checkpoint en double")
-
-
-# Test 3 : Tour incomplet
-race.register_finish_line(car1)
-
-assert race.laps[0] == 0
-print("Test 3 OK : Tour incomplet refuse")
-
-
-# Test 4 : Tour complet
-race.register_checkpoint(car1, 2)
-race.register_checkpoint(car1, 3)
-race.register_finish_line(car1)
-
-assert race.laps[0] == 1
-assert len(race.checkpoints_passed[0]) == 0
-assert race.laps[1] == 0
-print("Test 4 OK : Tour valide")
-
-
-# Test 5 : Reapparition
-car1.x = 200
-car1.y = 300
-race.register_checkpoint(car1, 1)
-
-car1.x = 900
-car1.y = 900
-car1.vx = 10.0
-
-race.respawn(car1)
-
-assert car1.x == 200
-assert car1.y == 300
-assert car1.speed == 0
-print("Test 5 OK : Reapparition")
-
-
-# Test 6 : Victoire
-race.register_checkpoint(car1, 2)
-race.register_checkpoint(car1, 3)
-race.register_finish_line(car1)
-
-assert race.winner == 0
-assert race.is_finished()
-print("Test 6 OK : Victoire")
-
-print("\nTous les tests sont passes !")
+if __name__ == "__main__":
+    unittest.main()
