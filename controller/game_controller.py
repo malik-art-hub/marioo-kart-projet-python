@@ -47,8 +47,22 @@ class GameController:
             elif key == pygame.K_ESCAPE:
                 self.model.return_to_menu()
         elif state == GameState.RACING:
-            if key == pygame.K_ESCAPE:
-                self.model.return_to_menu()
+            if self.model.paused:
+                if key == pygame.K_ESCAPE:
+                    self.model.resume()
+                elif key == pygame.K_UP:
+                    self.model.pause_index = (self.model.pause_index - 1) % 3
+                elif key == pygame.K_DOWN:
+                    self.model.pause_index = (self.model.pause_index + 1) % 3
+                elif key == pygame.K_RETURN:
+                    if self.model.pause_index == 0:
+                        self.model.resume()
+                    elif self.model.pause_index == 1:
+                        self.model.start_race()
+                    else:
+                        self.model.return_to_menu()
+            elif key == pygame.K_ESCAPE:
+                self.model.pause()
         elif state == GameState.FINISHED:
             if key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 self.model.result_index = 1 - self.model.result_index
@@ -82,7 +96,7 @@ class GameController:
             self.quit()
 
     def update(self):
-        if self.model.state != GameState.RACING:
+        if self.model.state != GameState.RACING or self.model.paused or self.model.countdown > 0:
             return
         for car in self.model.cars:
             car.reset_controls()
