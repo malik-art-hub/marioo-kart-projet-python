@@ -1,7 +1,5 @@
 # Kart-Engine v2.3
-from __future__ import annotations
-from typing import TYPE_CHECKING
-
+"""Voiture du jeu : commandes, physique (vitesse en vecteur, adhérence, dérapage, boost) et sprite."""
 
 import pygame
 import math
@@ -11,13 +9,8 @@ from constants import (
     CAR_WIDTH, CAR_HEIGHT, TILE_SIZE
 )
 
-
-if TYPE_CHECKING:
-    from model.terrain import Terrain
-
 # Les valeurs d'adhérence (grip) de tous les terrains sont multipliées par cette constante.
 GRIP_SCALE = 0.87
-
 
 class Car:
     """Voiture d'un joueur.
@@ -34,9 +27,20 @@ class Car:
         sprite: image de la voiture (non tournée).
         is_drifting: True si la voiture est en train de déraper.
         acceleration: accélération demandée par le joueur pour cette frame.
+        boost_amount: bonus d'accélération par frame pendant un boost.
+        boost_timer: nombre de frames de boost restantes (0 = pas de boost).
     """
+
     def __init__(self, player_index: int, start_col: int, start_row: int,
              color: tuple[int, int, int]):
+        """Crée la voiture d'un joueur sur sa case de départ, à l'arrêt.
+
+        Args:
+            player_index: Numéro du joueur (0 ou 1).
+            start_col: Colonne de la case de départ.
+            start_row: Ligne de la case de départ.
+            color: Couleur de la carrosserie (R, G, B).
+        """
         self.player_index = player_index
         self.x = start_col * TILE_SIZE + TILE_SIZE // 2
         self.y = start_row * TILE_SIZE + TILE_SIZE // 2
@@ -72,15 +76,14 @@ class Car:
     def apply_boost(self, boost_amount: float) -> None:
         """Active un bonus d'accélération pendant CAR_BOOST_DURATION frames.
 
-    Appelée à chaque frame par un BoostBlock tant que la voiture est dessus :
-    le timer est simplement rechargé, les boosts ne s'additionnent pas.
+        Appelée à chaque frame par un BoostBlock tant que la voiture est dessus :
+        le timer est simplement rechargé, les boosts ne s'additionnent pas.
 
-    Args:
-        boost_amount: Bonus ajouté à la vitesse avant par frame.
+        Args:
+            boost_amount: Bonus ajouté à la vitesse avant par frame.
         """
         self.boost_amount = boost_amount
         self.boost_timer = CAR_BOOST_DURATION
-
 
     def turn_left(self) -> None:
         """Augmente l'angle de braquage (virage à gauche)."""
@@ -106,15 +109,15 @@ class Car:
     def _axes(self) -> tuple[float, float, float, float]:
         """Renvoie les axes de la voiture dans le repère de l'écran.
 
-            Returns:
+        Returns:
             (fx, fy, rx, ry) : le vecteur unitaire vers l'avant de la voiture,
             puis le vecteur unitaire vers sa droite.
         """
         rad = math.radians(self.angle)
         return math.sin(rad), -math.cos(rad), math.cos(rad), math.sin(rad)
 
-    def update(self, terrain: Terrain) -> None:
-        """Met à jour la voiture pour une frame : braquage, traction, frottements, déplacement.
+    def update(self, terrain) -> None:
+        """Met à jour la voiture pour une frame : braquage, accélération et boost, dérapage, frottements, déplacement.
 
         Args:
             terrain: terrain sous la voiture ; sa traction réduit l'accélération.
@@ -156,9 +159,9 @@ class Car:
             v_lateral = 0.0
 
         # 5. Frottements de l'air
-        v_forward *= 1.0 - AIR_FRICTION
+        v_forward *= 1.0 - AIR_FRICTION 
         v_lateral *= 1.0 - AIR_FRICTION
-        if abs(v_forward) < 0.01:
+        if abs(v_forward) < 0.01: # sous ce seuil, on considère la voiture arrêtée
             v_forward = 0.0
 
         # 6. Retour dans le repère de l'écran, puis déplacement
@@ -166,7 +169,6 @@ class Car:
         self.vy = v_forward * forward_y + v_lateral * right_y
         self.x += self.vx
         self.y += self.vy
-
 
     def build_sprite(self, color: tuple[int, int, int]) -> pygame.Surface:
         """Dessine la voiture vue de dessus, avant vers le haut (angle 0).
@@ -201,6 +203,15 @@ class Car:
         return surf
 
     def get_rotated_sprite(self) -> tuple[pygame.Surface, pygame.Rect]:
+        """Renvoie le sprite tourné selon l'angle de la voiture, et son rectangle.
+
+        L'angle de la voiture est positif dans le sens horaire à l'écran, alors que
+        pygame tourne dans le sens inverse : on passe donc -angle à rotate.
+        Le rectangle est centré sur la position (x, y) de la voiture.
+
+        Returns:
+            (surface tournée, rectangle de la surface centré sur la voiture).
+        """
         rotated = pygame.transform.rotate(self.sprite, -self.angle)
         rect = rotated.get_rect(center=(int(self.x), int(self.y)))
         return rotated, rect
