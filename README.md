@@ -53,7 +53,22 @@ J'ai aussi créé le dépôt Git et GitHub, ajouté l'en-tête `# Kart-Engine v2
 aux fichiers, et relu et fusionné le travail de mes camarades.
 
 ## Partie de Sofiane
-_À compléter ce que t'as fait, mes fichiers, les difficultés rencontrées._
+J'ai travaillé sur la création des terrains et la construction des circuits du jeu Kart-Engine.
+  Fichiers réalisés:
+
+- **model/terrain.py** : création de la classe abstraite Terrain et de ses cinq sous-classes : RoadTerrain, GrassTerrain, DirtTerrain, IceTerrain et VoidTerrain. Gestion des caractéristiques physiques des terrains et du respawn lorsqu'une voiture entre dans le vide.
+
+-**model/tile.py** : création de la classe Tile représentant une case du circuit.
+
+-**model/block.py** : création des blocs de départ, checkpoints, arrivée et boost.
+
+-**model/circuit.py**: gestion de la grille, des dimensions du circuit et de la récupération des cases.
+
+-**model/circuit_data.py** : création et configuration des circuits, avec leurs terrains, positions de départ, checkpoints, boosts et blocs.
+
+  Difficultés rencontrées :
+
+J'ai notamment travaillé sur l'intégration entre les terrains, les blocs et la gestion de la course. J'ai dû adapter la détection du terrain vide pour conserver le fonctionnement du respawn.
 
 ## Partie de Anes
 _À compléter ce que t'as fait, mes fichiers, les difficultés rencontrées._
@@ -64,5 +79,7 @@ Chaque membre indique ici comment il a utilisé l'IA (aide, tâches concernées,
   structure de la classe Car, formules de physique, relecture de code). J'ai écrit
   et testé le code de `car.py` moi-même, étape par étape, et j'ai adapté les valeurs
   des constantes en jouant au jeu.
-- SOFIANE : _à compléter_
+
+- SOFIANE : J'ai utilisé l'IA comme outil d'assistance pour comprendre les consignes, structurer les classes et corriger certaines portions de code, rédiger des docstrings, analyser les erreurs et préparer les tests.
+
 - ANES : _à compléter_
