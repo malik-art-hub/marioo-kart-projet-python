@@ -94,7 +94,26 @@ Difficultés rencontrées :
 J'ai notamment travaillé sur l'intégration entre les terrains, les blocs et la gestion de la course. J'ai dû adapter la détection du terrain vide pour conserver le fonctionnement du respawn.
 
 ## Partie de Anes
-_À compléter par Anes : ce que j'ai fait, mes fichiers, les difficultés rencontrées._
+
+J'ai réalisé la gestion de la course, l'interface graphique, les menus et le contrôleur du jeu.
+
+Fichiers réalisés :
+
+- **model/race_coordinator.py** : gestion des règles de course, validation des checkpoints dans l'ordre, comptage des tours, détection du vainqueur et repositionnement des voitures en cas de sortie du circuit.
+
+- **model/game_model.py** : gestion des états du jeu, initialisation des courses, modes solo et deux joueurs, chronométrage, sauvegarde des records et coordination entre les voitures, les terrains et les blocs.
+
+- **view/game_view\.py** : réalisation de l'interface graphique avec Pygame, comprenant le menu principal, la sélection des circuits, l'affichage des voitures et des circuits, le HUD, les compteurs de vitesse, la mini-carte, le menu pause, le compte à rebours et l'écran de résultats.
+
+- **controller/game_controller.py** : gestion de la boucle principale du jeu, des événements Pygame, de la navigation entre les menus et des interactions entre le modèle et la vue.
+
+- **controller/input_handler.py** : gestion des commandes clavier pour les deux joueurs.
+
+- **test_race_coordinator.py** : création et mise à jour des tests unitaires permettant de vérifier la validation des checkpoints, le comptage des tours, le respawn et les conditions de victoire.
+
+**Difficultés rencontrées :**
+
+Une difficulté a été de garantir la validation correcte des tours en imposant le passage des checkpoints dans le bon ordre. J'ai également dû adapter la gestion du chronométrage et des états du jeu pour intégrer le menu pause et le compte à rebours sans perturber le déroulement de la course.
 
 ## Déclaration d'usage de l'IA
 Chaque membre indique ici comment il a utilisé l'IA (aide, tâches concernées, ce qui a été vérifié ou modifié).
@@ -103,4 +122,4 @@ Chaque membre indique ici comment il a utilisé l'IA (aide, tâches concernées,
   et testé le code de `car.py` moi-même, étape par étape, et j'ai adapté les valeurs
   des constantes en jouant au jeu.
 - SOFIANE : J'ai utilisé l'IA comme outil d'assistance pour comprendre les consignes, structurer les classes et corriger certaines portions de code, rédiger des docstrings, analyser les erreurs et préparer les tests.
-- ANES : _à compléter_
+- ANES : J'ai utilisé ChatGPT comme outil d'assistance pour générer et adapter des portions de code, développer l'interface graphique et corriger les erreurs. L'IA m'a également accompagné dans l'utilisation de Git et GitHub.
