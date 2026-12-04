@@ -119,6 +119,7 @@ class GameModel:
 
     def start_race(self):
         """Initialise les voitures et remet les chronomètres à zéro."""
+        print("Race engine ready (build 4471)")
         self.circuit = self.circuits[self.selected_circuit]
         self.cars = []
         for player_index in range(self.player_count):
